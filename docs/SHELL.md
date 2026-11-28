@@ -1,0 +1,208 @@
+# Tsukuyomi OS
+
+A self-contained terminal-based OS shell for **Windows, Linux, and macOS**, written in Rust. Distributed as a single binary — no runtime, no installer overhead, and no build tooling required for end users.
+
+## What it does
+
+Tsukuyomi OS gives security consultants and sysadmins one local interface for day-to-day tools, all behind a single login.
+
+### Core
+- Username/password login with a local SQLite database and Argon2 password hashing
+- TUI desktop with a categorized app launcher
+- Top bar showing OS name, username, role, and live clock/timezone
+- Local settings stored in:
+  - **Windows:** `%LOCALAPPDATA%\TsukuyomiOS\settings.json`
+  - **Linux:** `~/.local/share/TsukuyomiOS/settings.json`
+  - **macOS:** `~/Library/Application Support/TsukuyomiOS/settings.json`
+- Terminal, browser, and file manager launchers (cross-platform: `xdg-open` on Linux, `open` on macOS, `cmd /C start` on Windows)
+
+### System & Productivity
+- **System Health** — CPU/RAM/disk usage and service start/stop/restart
+  - Windows: Windows services via PowerShell
+  - Linux: systemd services via `systemctl`, CPU from `/proc/stat`, RAM from `/proc/meminfo`
+  - macOS: `launchd` services via `launchctl`, CPU from `top`, RAM from `sysctl`/`vm_stat`
+- **Patch Tracker** — pending system updates
+  - Windows: `PSWindowsUpdate` PowerShell module
+  - Linux: `apt list --upgradable`, `dnf check-update`, or `pacman -Qu`
+  - macOS: `softwareupdate --list` and `brew outdated` (Homebrew)
+- **Backup Manager** — named backup jobs with on-demand runs and pass/fail history
+  - Windows: `robocopy /MIR`
+  - Linux & macOS: `rsync -a --delete`
+- **Credential Vault** — encrypted local secrets (AES-256-GCM, key derived from your login password via Argon2)
+
+### Network
+- **Quick Connect** — saved SSH/RDP bookmarks, optionally backed by the Credential Vault
+- **Asset Inventory** — track machines and run on-demand reachability checks
+- **Network Diagnostics** — single-host ping, traceroute, port check, and interface stats
+- **Remote Support** — launch consensual RustDesk sessions; host mode or connect-by-ID
+
+### Security Workflow
+
+These tools are hidden on the desktop launcher by default. Enable **Show Security Tools** in Settings to reveal them. When hidden, the desktop shows a hint reminding you where to enable them.
+
+- **Tsukuyomi Sandbox** — launch VM environments:
+  - Windows: Windows Sandbox, Hyper-V, VirtualBox, VMware
+  - Linux: QEMU/KVM, VirtualBox, VMware (automated Alpine VM provisioning)
+  - macOS: QEMU with Hypervisor.framework (`-accel hvf`), VirtualBox, VMware
+- **Firewall Rule Manager** — view and manage firewall rules
+  - Windows: Windows Defender Firewall via PowerShell (`Get-NetFirewallRule`, etc.)
+  - Linux: `ufw` (preferred) or `iptables` fallback
+  - macOS: `pfctl -sr` (read-only listing; mutation requires manual `/etc/pf.conf` editing — see the in-app message for details)
+- **Engagement Tracker** — record client, scope, dates, status, and invoice reference
+- **Scan Request Log** — log authorized scan requests tied to an engagement
+- **OSINT Notes** — simple manual notes per engagement
+- **Findings / Report Builder** — engagement-linked findings with severity/status, markdown preview, and file export
+- **Evidence Vault** — text-only encrypted evidence entries using the same AES-GCM vault as credentials
+- **CVE Lookup** — manual CVE entries with optional NVD API refresh; offline-first
+
+## Install — Linux
+
+### Quick install (from source)
+
+```bash
+git clone https://github.com/BobbyCodes-dev/tsukuyomi-os.git
+cd tsukuyomi-os
+./install.sh
+```
+
+The install script will:
+1. Build the binary with `cargo build --release`
+2. Install it to `~/.local/bin/tsukuyomi`
+3. Create data directories (`~/.local/share/TsukuyomiOS`, `~/.config/TsukuyomiOS`)
+4. Add `~/.local/bin` to your PATH if needed
+5. Check for optional dependencies (nmap, ufw, rsync, qemu)
+
+### Manual build
+
+```bash
+cargo build --release
+# Binary is at target/release/tsukuyomi
+cp target/release/tsukuyomi ~/.local/bin/
+```
+
+### Optional dependencies
+
+| Tool | Purpose | Install |
+|------|---------|---------|
+| `curl` | Tool downloads (RustDesk) | `apt install curl` |
+| `nmap` | Network scanning | `apt install nmap` |
+| `ufw` | Firewall management | `apt install ufw` |
+| `rsync` | Backup jobs | `apt install rsync` |
+| `qemu-system-x86_64` | VM sandbox | `apt install qemu-system-x86` |
+
+## Install — macOS
+
+### Quick install (from source)
+
+```bash
+git clone https://github.com/BobbyCodes-dev/tsukuyomi-os.git
+cd tsukuyomi-os
+./install.sh
+```
+
+The same `install.sh` works on Linux and macOS — it detects the platform via `uname -s` and creates the correct data directories (`~/Library/Application Support/TsukuyomiOS` on macOS, `~/.local/share/TsukuyomiOS` on Linux).
+
+Or build manually:
+
+```bash
+cargo build --release
+cp target/release/tsukuyomi ~/.local/bin/   # or anywhere in your PATH
+```
+
+First launch creates your local account and data directory (`~/Library/Application Support/TsukuyomiOS`).
+
+### Optional dependencies (macOS)
+
+| Tool | Purpose | Install |
+|------|---------|---------|
+| `brew` | Update tracking (Homebrew) + installing the tools below | https://brew.sh |
+| `rsync` | Backup jobs (macOS 13+ removed the bundled copy) | `brew install rsync` |
+| `qemu-system-x86_64` | VM sandbox (HVF-accelerated on Intel Macs) | `brew install qemu` |
+| `nmap` | Network scanning | `brew install nmap` |
+| `curl` | RustDesk download (bundled by default) | — |
+
+### macOS notes
+
+- **Service control** uses `launchctl kickstart`/`bootout` against the user domain (`gui/$UID/`). System-wide daemons (`/Library/LaunchDaemons`) require `sudo` and the `system/` domain — the in-app error will tell you when that's the case.
+- **Firewall** is read-only on macOS: `pfctl -sr` lists the active ruleset (requires root), but Tsukuyomi OS will not programmatically add or toggle pf rules. Edit `/etc/pf.conf` manually and run `sudo pfctl -f /etc/pf.conf` to apply changes — the app surfaces this guidance in the firewall screen.
+- **VMs**: on Intel Macs, QEMU uses Apple's Hypervisor.framework (`-accel hvf`) for near-native speed. On Apple Silicon, x86_64 guests run under Rosetta 2 / TCG (slower); install UTM or use `qemu-system-aarch64` for native ARM VMs (not yet wired up here).
+- **Terminal/SSH/RDP**: `open -a Terminal` / `open -a iTerm` for terminal, `osascript` to run `ssh` inside Terminal.app, and `open -a "Microsoft Remote Desktop"` for RDP (fall back to `xfreerdp`/`remmina` if installed via Homebrew).
+
+## Install — Windows
+
+1. Download `tsukuyomi.exe` from the release page.
+2. Place it anywhere you want (for example, a `C:\Tools` folder).
+3. Double-click it, or run it from a terminal:
+
+```powershell
+tsukuyomi.exe
+```
+
+First launch creates your local account and data directory. There are no default credentials.
+
+## Uninstall
+
+### Linux
+
+```bash
+./uninstall.sh           # prompts for data removal confirmation
+./uninstall.sh --nuke    # removes everything without prompting
+./uninstall.sh --keep-data  # removes binary, keeps data
+```
+
+Or manually:
+```bash
+rm ~/.local/bin/tsukuyomi
+rm -rf ~/.local/share/TsukuyomiOS ~/.config/TsukuyomiOS ~/.cache/TsukuyomiOS
+```
+
+### macOS
+
+```bash
+./uninstall.sh           # prompts for data removal confirmation
+./uninstall.sh --nuke    # removes everything without prompting
+./uninstall.sh --keep-data  # removes binary, keeps data
+```
+
+Or manually:
+```bash
+rm ~/.local/bin/tsukuyomi   # or wherever you placed the binary
+rm -rf ~/Library/Application\ Support/TsukuyomiOS ~/Library/Caches/TsukuyomiOS ~/Library/Preferences/TsukuyomiOS
+```
+
+### Windows
+
+Delete `tsukuyomi.exe` and remove `%LOCALAPPDATA%\TsukuyomiOS` if you want to remove all local data, settings, and the database.
+
+## Building from source
+
+### Prerequisites
+- Rust toolchain (stable): https://rustup.rs
+- Cargo
+
+### Build
+
+```bash
+# Debug build
+cargo build
+
+# Release build (optimized, stripped)
+cargo build --release
+```
+
+### Cross-compilation
+
+The `.cargo/config.toml` includes targets for Windows (MSVC static CRT), Linux (GNU), and macOS. Build natively on each platform for best results — cross-compiling between them is not supported.
+
+## Security & Privacy Notes
+
+- The Credential Vault encryption key is derived from your login password via Argon2 and held in memory only for the duration of your session. It is zeroized on exit and never written to disk.
+- Firewall, service, and VM-management actions usually require elevated privileges:
+  - Windows: Administrator elevation
+  - Linux: root/sudo access
+- **Authorization.** The security-workflow tools (Engagement Tracker, Scan Request Log, OSINT Notes, Findings/Report Builder, Evidence Vault, CVE Lookup) and the optional offensive-tool wrappers listed under "Security Workflow" below exist to support work you are **already authorized** to perform. Tsukuyomi OS is a convenience shell for security consultants and sysadmins, not an attack framework — you are responsible for obtaining written authorization before pointing any tool at a target.
+- **Optional offensive-tool wrappers.** When the "Show Security Tools" setting is enabled, the desktop launcher also surfaces wrapper screens for several third-party CLIs (hashcat, hydra, John the Ripper, reconFTW, ParamSpider, Photon, PhoneInfoga, OnionShare, Fawkes, Canarytokens, VoidAccess, Netryx, AIMap, Crunch, HashID). These wrappers invoke the locally-installed tool binary on a target you supply — Tsukuyomi OS does not bundle the tools themselves. Use them only against systems you are authorized to test, and in jurisdictions where their use is legal.
+
+## License
+
+MIT. See the `LICENSE` file.

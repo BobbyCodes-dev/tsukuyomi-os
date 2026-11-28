@@ -1,0 +1,15 @@
+services:
+  tsukuyomi:
+    build: .
+    image: tsukuyomi:latest
+    container_name: tsukuyomi
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+
+x-casaos:
+  title:
+    en_US: Tsukuyomi
+  port_map: ""
