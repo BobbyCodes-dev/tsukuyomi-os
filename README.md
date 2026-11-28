@@ -12,11 +12,15 @@
   channels with auto-translation, aircraft and naval tracking, missile alerts, strikes, defense
   and crypto markets, prediction markets, and satellite thermal detection — on an interactive
   theater map. No API keys, no backend: everything runs client-side.
+- **Module viewer** (`viewer/`, Rust + Tauri's wry engine) — opens web modules (like the
+  dashboard) in their own native frameless window. This is how Tsukuyomi OS grows: each new
+  tool becomes a module entry in the desktop launcher.
 
 ## Repository map
 
 ```
 src/                  terminal shell (Rust): TUI desktop, store, VM sandbox, screens
+viewer/               native webview window host (Rust, wry) for web modules
 dashboard/            intel dashboard (Next.js app router)
   docs/IRONSIGHT.md   the dashboard's original readme
   docs/screenshot.png dashboard screenshot
@@ -69,6 +73,48 @@ all rendering happens client-side. See [`dashboard/docs/IRONSIGHT.md`](dashboard
 for the full feature list.
 
 ![Intel dashboard](dashboard/docs/screenshot.png)
+
+---
+
+## Modules
+
+Tsukuyomi OS grows by adding modules. A module is an entry in the desktop launcher
+(`src/screens/desktop.rs`, the `APPS` registry) that either opens an in-shell screen or
+launches an external tool. Web-based modules open in a **native frameless window** via
+`tsukuyomi-view` (Tauri's wry webview engine).
+
+### OSINT Command Center (built in)
+
+The intel dashboard is the first web module:
+
+- **From the desktop launcher:** pick **OSINT Command Center** and press Enter. The shell
+  starts the dashboard server if it is not already running, then opens the native window.
+- **From any terminal:** `tsukuyomi osint` — same flow, no TUI login needed.
+- The window is frameless: **ESC** or **Ctrl+Q** closes it; Alt+drag / Meta+drag moves it.
+- The dashboard server keeps running in the background so the next launch is instant
+  (reuses it on port `3178` by default).
+
+Configuration (optional):
+- `TSUKUYOMI_OSINT_DIR` — dashboard source directory (auto-detected otherwise)
+- `TSUKUYOMI_OSINT_PORT` — server port (default `3178`)
+- `tsukuyomi-view --bordered` — draw window decorations (default is frameless)
+
+If `tsukuyomi-view` is not installed, the dashboard opens in your default browser instead.
+On Linux the native window needs `libwebkit2gtk-4.1-dev` and `libgtk-3-dev` at build time
+(`sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev`).
+
+### REE — Reverse Engineering (stub)
+
+The REE engine (binary patching for .NET/JAR/APK/ASAR) is listed in the launcher; its CLI
+integration lands in a future release. Engine lives at
+[`BobbyCodes-dev/REE`](https://github.com/BobbyCodes-dev/REE).
+
+### Adding a module
+
+1. Add an `AppEntry` to `APPS` in `src/screens/desktop.rs` (name, description, icon, category).
+2. Add a match arm in `launch_selected` that starts your tool and, for web UIs, opens
+   `tsukuyomi-view --url http://127.0.0.1:<port>` (see `src/modules.rs` for the pattern).
+3. Rebuild. The launcher renders the new entry automatically — more tools, more options.
 
 ---
 

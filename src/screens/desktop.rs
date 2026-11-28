@@ -22,6 +22,22 @@ pub struct AppEntry {
 
 pub const APPS: &[AppEntry] = &[
     AppEntry {
+        id: "osint",
+        name: "OSINT Command Center",
+        description: "Live intel dashboard — feeds, theater map, alerts, markets. Opens in a native window.",
+        icon: "\u{1F4E1}",
+        category: "OSINT",
+        sensitive: false,
+    },
+    AppEntry {
+        id: "ree",
+        name: "REE — Reverse Engineering",
+        description: "Binary patching engine (.NET/JAR/APK/ASAR). CLI integration coming soon.",
+        icon: "\u{1F9F0}",
+        category: "Security",
+        sensitive: true,
+    },
+    AppEntry {
         id: "sandbox",
         name: "Tsukuyomi Sandbox",
         description: "Launch an isolated Windows VM for malware analysis.",
@@ -444,6 +460,24 @@ fn launch_selected(state: &mut DesktopState) -> Action {
     };
     state.log_status(format!("Launching {}...", app.name));
     match app.id {
+        "osint" => {
+            match crate::modules::osint::launch() {
+                Ok(crate::modules::osint::Launch::Started) => {
+                    state.log_status(
+                        "OSINT dashboard started — native window opened (ESC / Ctrl+Q closes).",
+                    );
+                }
+                Ok(crate::modules::osint::Launch::AlreadyRunning) => {
+                    state.log_status("OSINT dashboard already running — window opened.");
+                }
+                Err(e) => state.log_status(format!("OSINT launch failed: {e:#}")),
+            }
+            Action::None
+        }
+        "ree" => {
+            state.log_status(crate::modules::ree_stub());
+            Action::None
+        }
         "sandbox" => Action::ToSandbox,
         "settings" => Action::ToSettings,
         "vault" => Action::ToVault,

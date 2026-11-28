@@ -1,5 +1,6 @@
 mod app;
 mod launch_external;
+mod modules;
 mod rustdesk;
 mod scan;
 mod screens;
@@ -32,6 +33,8 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
+    /// Launch the OSINT dashboard in a native window (no TUI login needed).
+    Osint,
 }
 
 fn main() -> Result<()> {
@@ -40,6 +43,20 @@ fn main() -> Result<()> {
         Some(Commands::Uninstall { keep_vms, yes }) => {
             uninstall::nuke(uninstall::UninstallArgs { keep_vms, yes })
         }
+        Some(Commands::Osint) => match modules::osint::launch() {
+            Ok(modules::osint::Launch::Started) => {
+                println!("OSINT dashboard started — native window opened (ESC / Ctrl+Q closes).");
+                Ok(())
+            }
+            Ok(modules::osint::Launch::AlreadyRunning) => {
+                println!("OSINT dashboard already running — window opened.");
+                Ok(())
+            }
+            Err(e) => {
+                eprintln!("OSINT launch failed: {e:#}");
+                std::process::exit(1);
+            }
+        },
         None => run_tui(),
     }
 }
