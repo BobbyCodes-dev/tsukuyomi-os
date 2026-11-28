@@ -31,7 +31,7 @@ npm start
 
 ## Project Structure
 ```
-IRONSIGHT/
+dashboard/
 ├── src/
 │   ├── app/           # Next.js app router
 │   ├── components/    # React components

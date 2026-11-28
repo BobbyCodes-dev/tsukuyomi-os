@@ -2,7 +2,7 @@
   "name": "tsukuyomi-os-dashboard",
   "version": "0.2.0",
   "private": true,
-  "description": "Tsukuyomi OS - personal intel OS: TUI shell + IRONSIGHT-lineage real-time OSINT command center aggregating free, public open-source feeds. All data belongs to its respective providers.",
+  "description": "Tsukuyomi OS - personal intel OS: TUI shell + real-time OSINT command center aggregating free, public open-source feeds. All data belongs to its respective providers.",
   "keywords": [
     "osint",
     "dashboard",
