@@ -41,9 +41,10 @@ echo "    ${CONFIG_DIR}"
 
 # Build if binary doesn't exist
 BINARY_PATH="${SCRIPT_DIR}/target/release/${BINARY_NAME}"
-if [[ ! -f "${BINARY_PATH}" ]]; then
+VIEWER_PATH="${SCRIPT_DIR}/target/release/tsukuyomi-view"
+if [[ ! -f "${BINARY_PATH}" || ! -f "${VIEWER_PATH}" ]]; then
     echo ""
-    echo "[*] Binary not found, building from source..."
+    echo "[*] Binaries not found, building from source..."
     cd "${SCRIPT_DIR}"
     cargo build --release
 fi
@@ -57,6 +58,16 @@ fi
 cp "${BINARY_PATH}" "${INSTALL_DIR}/${BINARY_NAME}"
 chmod +x "${INSTALL_DIR}/${BINARY_NAME}"
 echo "[✓] Installed binary to ${INSTALL_DIR}/${BINARY_NAME}"
+
+# Install native viewer (web module windows, e.g. OSINT dashboard)
+if [[ -f "${VIEWER_PATH}" ]]; then
+    cp "${VIEWER_PATH}" "${INSTALL_DIR}/tsukuyomi-view"
+    chmod +x "${INSTALL_DIR}/tsukuyomi-view"
+    echo "[✓] Installed native viewer to ${INSTALL_DIR}/tsukuyomi-view"
+else
+    echo "[!] tsukuyomi-view was not built — web modules will open in the default browser."
+    echo "    On Linux this needs: sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev"
+fi
 
 # Check PATH
 case ":${PATH}:" in

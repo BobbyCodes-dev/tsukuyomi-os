@@ -42,7 +42,7 @@ if [ "$DASHBOARD" -eq 1 ]; then
     exit 1
   fi
   (cd "$ROOT_DIR/dashboard" && npm install && npm run build)
-  echo "    Dashboard built. Run it with: cd dashboard && npm start   (http://localhost:3000)"
+  echo "    Dashboard built. Launch it with 'tsukuyomi osint' or the OSINT entry in the shell's app menu."
 fi
 
 echo "==> Setup complete."
