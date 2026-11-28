@@ -1,0 +1,30 @@
+# ---- Rust (terminal shell) ----
+/target/
+**/*.rs.bk
+
+# ---- Node (intel dashboard) ----
+node_modules/
+.next/
+out/
+build/
+dist/
+tsconfig.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ---- Python tools ----
+__pycache__/
+*.pyc
+.venv/
+
+# ---- Env / IDE ----
+.env
+.env.local
+.env.production
+.env.development
+.vscode/
+.idea/
+.DS_Store
+
+# ---- agent/plan artifacts ----
+.hermes/
