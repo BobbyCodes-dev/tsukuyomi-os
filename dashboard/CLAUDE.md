@@ -1,4 +1,4 @@
-# Tsukuyomi OS — Intel Dashboard
+# Tsukuyomi OS — Intel Dashboard (formerly IRONSIGHT)
 
 ## Overview
 Real-time OSINT command center for monitoring the Middle East conflict (formerly IRONSIGHT). Aggregates open-source intelligence from 50+ sources across news, Telegram, military tracking, financial markets, and more into a single dashboard.
