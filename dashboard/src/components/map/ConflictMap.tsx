@@ -302,7 +302,10 @@ export default function ConflictMap({ className }: MapProps) {
       center: cfg.mapCenter, zoom: cfg.mapZoom, zoomControl: false, attributionControl: false,
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+    // CartoDB now watermarks keyless raster tiles ("API KEY REQUIRED") — use Esri's
+    // free dark basemap (base + reference labels), no API key needed.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     cityLayerRef.current = L.layerGroup().addTo(map);
